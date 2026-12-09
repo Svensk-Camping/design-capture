@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design Capture</title>
+<meta name="claude:search" content="A tool that turns a Claude Design Copy as HTML export into a short layout outline that Claude can read. Paste the export anywhere on the page or drop a saved file; it removes default styles and icon paths, names the design token behind each value, and gives a Copy button. Also called a design HTML condenser or design-to-prompt converter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and exact
+   IDEA a print shop proof: messy copy goes in, a clean galley proof comes out
+   PICTURE the live outline, large, beside the paste target
+   COLOUR white ground, ink #14161a, deep teal #0b5d63 for actions and token names
+   TYPE Libre Caslon Text title + Inter, JetBrains Mono for the outline
+   LAYOUT laptop: title row, then input column 1/3 and outline 2/3; phone: title, paste box, outline */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5a6168,#9aa7ad);--rule:light-dark(#e3e5e8,#24343a);--teal:light-dark(#0b5d63,#5fc2c9);--tealbg:light-dark(#e6f1f1,#13292c);--panel:light-dark(#f6f7f8,#111c1f);--warn:light-dark(#9a3412,#fdba74)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-bottom:1px solid var(--rule);padding-bottom:20px!important}
+h1{font:400 clamp(32px,4.5vw,46px)/1.05 "Libre Caslon Text",Georgia,serif;letter-spacing:-.02em;margin:0 0 10px}
+.lede{margin:0;max-width:68ch;color:var(--mute)}
+main.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,3vw,40px);padding-top:28px!important}
+ol{margin:0 0 20px;padding-left:1.3em}
+ol li{margin-bottom:6px}
+#drop{display:grid;place-items:center;text-align:center;gap:6px;min-height:180px;padding:20px;border:2px dashed var(--teal);border-radius:12px;background:var(--tealbg);cursor:pointer;outline:none}
+#drop:focus-visible,#drop.over{border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 30%,transparent)}
+#drop strong{font-size:20px;color:var(--teal)}
+#drop span{color:var(--mute);font-size:14px}
+kbd{font:500 14px "JetBrains Mono",monospace;border:1px solid var(--rule);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--bg)}
+.field{margin-top:18px}
+label.t{display:block;font-weight:500;margin-bottom:6px}
+input[type=text]{width:100%;font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:8px;padding:10px 12px;min-height:44px}
+input[type=text]:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.check{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--teal);margin:0}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin:20px 0 0}
+dl div{background:var(--bg);padding:10px 12px}
+dt{font-size:13px;color:var(--mute)}
+dd{margin:0;font-weight:600;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.out-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.out-head h2{font:600 18px Inter,system-ui,sans-serif;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--teal);background:var(--bg);color:var(--teal);cursor:pointer}
+button.primary{background:var(--teal);color:var(--bg)}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#est{font-size:13px;color:var(--mute);margin:8px 0 0}
+#msg{min-height:1.5em;margin:10px 0 0;font-size:14px;color:var(--mute)}
+#msg.err{color:var(--warn)}
+#note{font-size:13px;color:var(--mute);margin:0 0 8px}
+pre{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px;font:13px/1.6 "JetBrains Mono",ui-monospace,monospace;overflow:auto;max-height:min(78vh,900px);min-height:320px;white-space:pre;tab-size:2}
+.how{border-top:1px solid var(--rule);margin-top:12px}
+.how h2{font:400 26px/1.1 "Libre Caslon Text",Georgia,serif;margin:0 0 14px}
+.how .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,40px)}
+.how h3{font-size:16px;margin:0 0 6px}
+.how p{margin:0;color:var(--mute);font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:860px){main.wrap{grid-template-columns:minmax(0,1fr)}.how .cols{grid-template-columns:minmax(0,1fr)}pre{max-height:70vh}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Design capture</h1>
+<p class="lede">Copy as HTML in Claude Design gives megabytes of computed styles, too large for a chat. Paste it here to get a short outline of the layout, with the design token behind each value, ready to give to Claude.</p>
+</div></header>
+
+<main class="band wrap">
+<section aria-label="Input">
+<ol>
+<li>In Claude Design, select a screen or component and choose <b>Copy as HTML</b>.</li>
+<li>Press <kbd>⌘V</kbd> on this page, or drop a saved .html file on the box.</li>
+<li>Copy the outline and paste it in your chat with Claude.</li>
+</ol>
+<div id="drop" tabindex="0" role="button" aria-describedby="msg">
+<strong>Paste here</strong>
+<span>Press <kbd>⌘V</kbd> anywhere on the page, or drop an .html file</span>
+<span>Click to choose a file</span>
+</div>
+<input id="file" class="sr" type="file" accept=".html,.htm,.txt,text/html,text/plain">
+<p id="msg" role="status"></p>
+<div class="field">
+<label class="t" for="name">Screen name (optional)</label>
+<input id="name" type="text" placeholder="Country picker" autocomplete="off">
+</div>
+<div class="field">
+<label class="check"><input id="opt-tok" type="checkbox" checked> Name design tokens</label>
+<label class="check"><input id="opt-size" type="checkbox" checked> Include width and height</label>
+</div>
+<dl>
+<div><dt>Pasted</dt><dd id="s-in">–</dd></div>
+<div><dt>Outline</dt><dd id="s-out">–</dd></div>
+<div><dt>Elements</dt><dd id="s-el">–</dd></div>
+<div><dt>Design tokens named</dt><dd id="s-tok">–</dd></div>
+</dl>
+<p id="est">Chat sizes are estimates of Claude tokens, at about 3.6 characters per token.</p>
+</section>
+
+<section aria-label="Outline">
+<div class="out-head">
+<h2 id="out-title">Outline</h2>
+<div class="btns"><button id="copy" class="primary" type="button">Copy outline</button><button id="reset" type="button">Show example</button></div>
+</div>
+<p id="note">Example: a small sample export, not a real screen. Paste yours to replace it.</p>
+<pre id="out" tabindex="0" aria-label="Outline text"></pre>
+</section>
+</main>
+
+<section class="band how"><div class="wrap">
+<h2>What the outline keeps</h2>
+<div class="cols">
+<div><h3>Kept</h3><p>The element tree, text, labels, and the layout, spacing, size, type, colour, border, radius and shadow values. Colours are shown as hex.</p></div>
+<div><h3>Left out</h3><p>Default values, icon path data, images, unstyled wrappers, and inherited text and colour values that do not change from the parent.</p></div>
+<div><h3>Token names</h3><p>The export carries the design system's token values. A value in brackets is a token with exactly that value, so two tokens can share one. Hover and pressed states are not in the export.</p></div>
+</div>
+</div></section>
+
+<script type="text/plain" id="sample"><div style="--space-3:12px; --space-5:20px; --space-page:20px; --sys-text-primary:#001437; --sys-text-secondary:#4b5b6e; --sys-border-subtle:#edebe3; --sys-surface-card:#ffffff; --text-body:400 16px/24px 'Inter'; --text-body-strong:700 16px/24px 'Inter'; --text-overline:700 12px/16px 'Inter'; accent-color: auto; background-color: rgb(255, 255, 255); color: rgb(0, 20, 55); display: flex; flex-direction: column; gap: 20px; padding-left: 20px; padding-right: 20px; width: 402px; font-family: Inter, sans-serif; font-size: 16px; line-height: 24px; font-weight: 400; cursor: default; direction: ltr; empty-cells: show">
+<div style="display: contents"><div style="display: flex; padding-bottom: 12px; height: 16px; width: 362px"><h2 style="color: rgb(75, 91, 110); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin: 0px">Notifications</h2></div></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 48px; width: 362px; border-top: 1px solid rgb(237, 235, 227)"><span style="font-weight: 700; width: 290px">Booking reminders</span><span style="color: rgb(75, 91, 110); font-size: 14px; line-height: 20px">On</span><svg aria-hidden="true" style="width: 24px; height: 24px"><path d="M9 6l6 6-6 6"></path></svg></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 48px; width: 362px; border-top: 1px solid rgb(237, 235, 227)"><span style="font-weight: 700; width: 290px">Offers near you</span><span style="color: rgb(75, 91, 110); font-size: 14px; line-height: 20px">Off</span><svg aria-hidden="true" style="width: 24px; height: 24px"><path d="M9 6l6 6-6 6"></path></svg></div>
+</div></script>
+
+<script>
+{
+const KEEP=["display","flex-direction","flex-wrap","align-items","align-self","justify-content","gap","row-gap","column-gap","flex","flex-grow","flex-shrink","flex-basis","grid-template-columns","grid-template-rows","width","height","min-width","min-height","max-width","max-height","padding","padding-top","padding-right","padding-bottom","padding-left","margin","margin-top","margin-right","margin-bottom","margin-left","border","border-top","border-right","border-bottom","border-left","border-radius","border-top-left-radius","border-top-right-radius","border-bottom-left-radius","border-bottom-right-radius","position","top","right","bottom","left","inset","z-index","font","font-family","font-size","font-weight","font-style","line-height","letter-spacing","text-transform","text-align","text-decoration-line","white-space","color","background-color","box-shadow","opacity","overflow","transform"];
+const INHERIT=new Set(["color","font","font-family","font-size","font-weight","font-style","line-height","letter-spacing","text-transform","text-align","white-space"]);
+const DEF=new Set(["none","auto","normal","0px","0","static","visible","start","flex-start","stretch","nowrap","row","rgba(0, 0, 0, 0)","transparent","1","0 1 auto","contents","block","inline","matrix(1, 0, 0, 1, 0, 0)","0px 0px 0px 0px","0px none","medium none","0px 0px","100%"]);
+const LEN=new Set(["gap","row-gap","column-gap","padding","padding-top","padding-right","padding-bottom","padding-left","margin","margin-top","margin-right","margin-bottom","margin-left","border-radius","border-top-left-radius","border-top-right-radius","border-bottom-left-radius","border-bottom-right-radius","top","right","bottom","left","inset"]);
+const SKIP=new Set(["script","style","head","meta","link","title","template","noscript","defs","path","g","clippath","mask"]);
+const BARE=new Set(["div","span","b","i","section"]);
+const $=id=>document.getElementById(id);
+let src=$("sample").textContent,sample=true,body="",stats={};
+
+const ent=s=>s.replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
+const px=v=>parseFloat(v);
+function hex(c){
+  c=c.trim().toLowerCase();
+  let m=c.match(/^#([0-9a-f]{3,8})$/);
+  if(m){let h=m[1];if(h.length<5)h=[...h].map(x=>x+x).join("");if(h.length===8&&h.endsWith("ff"))h=h.slice(0,6);return "#"+h}
+  m=c.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/);
+  if(!m)return null;
+  const b=[m[1],m[2],m[3]].map(v=>Math.round(+v).toString(16).padStart(2,"0")).join("");
+  if(m[4]==null)return "#"+b;
+  const a=m[4].endsWith("%")?parseFloat(m[4])/100:+m[4];
+  return a>=1?"#"+b:"#"+b+Math.round(a*255).toString(16).padStart(2,"0");
+}
+function fontParts(v){
+  const m=v.match(/(?:(\d{3}|bold)\s+)?([\d.]+)px(?:\s*\/\s*([\d.]+)px)?/);
+  if(!m)return null;
+  return {w:m[1]==="bold"?"700":m[1]||"400",s:+m[2],l:m[3]?+m[3]:null};
+}
+function tokenIndex(text){
+  const defs={},idx=new Map();
+  const re=/(--[A-Za-z0-9_-]+)\s*:\s*([^;"]+)/g;
+  const flat=text.replace(/&quot;/g,"'");
+  let m;
+  while((m=re.exec(flat)))if(!(m[1] in defs))defs[m[1]]=ent(m[2].trim());
+  const resolve=v=>{for(let i=0;i<6&&v.includes("var(");i++)v=v.replace(/var\((--[\w-]+)(?:,[^)]*)?\)/g,(a,n)=>defs[n]??a);return v};
+  const add=(k,n)=>{if(!idx.has(k))idx.set(k,[]);if(!idx.get(k).includes(n))idx.get(k).push(n)};
+  for(const n in defs){
+    const v=resolve(defs[n]).trim(),name=n.slice(2),h=hex(v);
+    if(h)add(h,name);
+    else if(/^-?[\d.]+px$/.test(v))add("px:"+px(v),name);
+    else{const f=fontParts(v);if(f&&f.l!=null&&/[a-z]/i.test(v.replace(/px/g,"")))add(`font:${f.w} ${f.s}/${f.l}`,name)}
+  }
+  const rank=n=>/^(sys|space|radius|text|size|shadow|font)/.test(n)?0:/^cmp/.test(n)?1:2;
+  for(const [k,v]of idx)v.sort((a,b)=>rank(a)-rank(b)||a.length-b.length);
+  return idx;
+}
+function parseStyle(s){
+  const o={};
+  if(!s)return o;
+  for(const part of s.split(";")){
+    const i=part.indexOf(":");
+    if(i<0)continue;
+    const k=part.slice(0,i).trim().toLowerCase();
+    if(!k||k.startsWith("--"))continue;
+    o[k]=part.slice(i+1).trim().replace(/\s+/g," ");
+  }
+  return o;
+}
+function build(text,opt){
+  const idx=opt.tok?tokenIndex(text):new Map(),used=new Set();
+  const tag=(k,hint)=>{
+    const all=idx.get(k);
+    if(!all)return "";
+    const fit=hint?all.filter(n=>hint.test(n)):[];
+    const n=fit.length?fit:all;
+    used.add(n[0]);
+    return " ["+n.slice(0,2).join(" | ")+(n.length>2?` +${n.length-2}`:"")+"]";
+  };
+  const hint=k=>k==="color"?/text|^fg|on-/:k==="background-color"?/surface|bg|background|fill/:/radius/.test(k)?/radius/:/^(border|box-shadow)/.test(k)?/border|stroke|divider|line|shadow/:LEN.has(k)?/space|size|gap|inset/:null;
+  const value=(k,v)=>{
+    let o=v.replace(/rgba?\([^)]*\)/g,c=>hex(c)||c);
+    if(k==="font"||k==="font-family")o=o.replace(/,.*$/,"").replace(/["']/g,"");
+    if(k==="font")o=o.replace(/\s*\/\s*/,"/");
+    if(!opt.tok)return o;
+    o=o.replace(/#[0-9a-f]{6,8}\b/g,h=>h+tag(h,hint(k)));
+    if(LEN.has(k))o=o.split(" ").map(x=>/^-?[\d.]+px$/.test(x)&&px(x)!==0?x+tag("px:"+px(x),hint(k)):x).join(" ");
+    return o;
+  };
+  const doc=new DOMParser().parseFromString(text,"text/html");
+  const lines=[];
+  const ind=d=>"  ".repeat(d);
+  const walk=(el,d,inh)=>{
+    for(const n of el.childNodes){
+      if(n.nodeType===3){const t=n.textContent.replace(/\s+/g," ").trim();if(t)lines.push(ind(d)+JSON.stringify(t));continue}
+      if(n.nodeType!==1)continue;
+      const t=n.localName;
+      if(SKIP.has(t))continue;
+      const st=parseStyle(n.getAttribute("style"));
+      if(st.font){const f=fontParts(st.font);if(f){st["font-weight"]??=f.w;st["font-size"]??=f.s+"px";if(f.l!=null)st["line-height"]??=f.l+"px"}}
+      const next={...inh},own={};
+      for(const k of KEEP){
+        let v=st[k];
+        if(v==null)continue;
+        if(INHERIT.has(k)){if(inh[k]===v)continue;next[k]=v}
+        if(DEF.has(v))continue;
+        if(/^border/.test(k)&&k!=="border-radius"&&/^0px|none/.test(v))continue;
+        if(!opt.size&&/^(width|height)$/.test(k))continue;
+        own[k]=v;
+      }
+      if(own.font)for(const k of["font-weight","font-size","line-height","font-family"])delete own[k];
+      const corners=["top-left","top-right","bottom-left","bottom-right"].map(c=>own[`border-${c}-radius`]);
+      if(corners[0]&&corners.every(c=>c===corners[0])){own["border-radius"]=corners[0];for(const c of["top-left","top-right","bottom-left","bottom-right"])delete own[`border-${c}-radius`]}
+      const changed=["font","font-weight","font-size","line-height"].some(k=>k in own);
+      const label=n.getAttribute("aria-label")||n.getAttribute("alt")||n.getAttribute("placeholder")||n.getAttribute("title");
+      if(t==="svg"||t==="img"){
+        const parts=Object.entries(own).filter(([k])=>!INHERIT.has(k)||k==="color").map(([k,v])=>`${k}: ${value(k,v)}`);
+        if(label)parts.unshift(`label: ${JSON.stringify(label)}`);
+        lines.push(ind(d)+`<${t}>`+(parts.length?" "+parts.join("; "):""));
+        continue;
+      }
+      if(!Object.keys(own).length&&!label&&BARE.has(t)){walk(n,d,next);continue}
+      const parts=Object.entries(own).map(([k,v])=>`${k}: ${value(k,v)}`);
+      if(changed&&opt.tok){
+        const w=(next["font-weight"]||"400").replace("bold","700"),s=px(next["font-size"]||"16"),l=px(next["line-height"]||"0");
+        const ts=tag(`font:${w} ${s}/${l}`);
+        if(ts)parts.push("text style:"+ts);
+      }
+      if(label)parts.unshift(`label: ${JSON.stringify(label)}`);
+      lines.push(ind(d)+`<${t}>`+(parts.length?" "+parts.join("; "):""));
+      walk(n,d+1,next);
+    }
+  };
+  walk(doc.body,0,{});
+  return {text:lines.join("\n"),elements:lines.filter(l=>l.trimStart().startsWith("<")).length,tokens:used.size};
+}
+const tk=n=>{const t=n/3.6;return t<1000?`about ${Math.round(t)} tokens`:`about ${t<100000?Math.round(t/100)/10:Math.round(t/1000)}k tokens`};
+const kb=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(n<10240?1:0)+" KB":(n/1048576).toFixed(1)+" MB";
+function header(){
+  const name=$("name").value.trim();
+  return [`Design outline${name?": "+name:""} (from Claude Design, Copy as HTML)`,
+  "One line per element, indented two spaces per level. Values are computed CSS in px; colours are hex.",
+  $("opt-tok").checked?"[name] after a value lists design tokens with exactly that value. \"text style\" names the text token that matches the font size, weight and line height.":"",
+  "Inherited text and colour values show only where they change. Default values, icon paths and unstyled wrappers are left out.",""].filter((l,i,a)=>l||i===a.length-1).join("\n");
+}
+function render(){
+  let r;
+  try{r=build(src,{tok:$("opt-tok").checked,size:$("opt-size").checked})}
+  catch(e){msg("This could not be read as HTML: "+e.message,true);return}
+  body=r.text;
+  const full=header()+"\n"+body;
+  $("out").textContent=full;
+  const bytes=new Blob([src]).size,ob=new Blob([full]).size;
+  $("s-in").textContent=`${kb(bytes)} · ${tk(bytes)}`;
+  $("s-out").textContent=`${kb(ob)} · ${tk(ob)}`;
+  $("s-el").textContent=r.elements.toLocaleString("en");
+  $("s-tok").textContent=$("opt-tok").checked?r.tokens:"off";
+  $("note").hidden=!sample;
+  $("out-title").textContent=sample?"Outline (example)":"Outline";
+}
+function msg(t,err){$("msg").textContent=t;$("msg").className=err?"err":""}
+function load(text,from){
+  if(!text||text.length<40||!/<[a-z][^>]*style\s*=/i.test(text)){
+    msg(`The ${from} has ${text?text.length.toLocaleString("en"):0} characters and no styled HTML. In Claude Design, choose Copy as HTML, then paste here again without copying anything else first.`,true);
+    return;
+  }
+  src=text;sample=false;render();
+  msg(`Read ${kb(new Blob([text]).size)} from the ${from}. Copy the outline and paste it in your chat.`);
+}
+document.addEventListener("paste",e=>{
+  if(e.target.closest&&e.target.closest("input"))return;
+  const d=e.clipboardData;if(!d)return;
+  let t=d.getData("text/plain");
+  const h=d.getData("text/html");
+  if(!/<[a-z][^>]*style\s*=/i.test(t)&&h)t=h;
+  e.preventDefault();
+  load(t,"clipboard");
+});
+const drop=$("drop");
+drop.addEventListener("click",()=>$("file").click());
+drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click()}});
+const readFile=f=>{if(f)f.text().then(t=>load(t,"file "+f.name)).catch(()=>msg("The file could not be read.",true))};
+$("file").addEventListener("change",e=>{readFile(e.target.files[0]);e.target.value=""});
+for(const ev of["dragenter","dragover"])document.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")});
+for(const ev of["dragleave","drop"])document.addEventListener(ev,e=>{e.preventDefault();if(ev==="drop"||e.target===document.documentElement)drop.classList.remove("over")});
+document.addEventListener("drop",e=>readFile(e.dataTransfer&&e.dataTransfer.files[0]));
+$("copy").addEventListener("click",async()=>{
+  const full=$("out").textContent;
+  try{await navigator.clipboard.writeText(full);msg(`Copied ${kb(new Blob([full]).size)}. Paste it in your chat with Claude.`)}
+  catch{const r=document.createRange();r.selectNodeContents($("out"));const s=getSelection();s.removeAllRanges();s.addRange(r);msg("Copy was blocked. The outline is selected: press ⌘C.",true)}
+});
+$("reset").addEventListener("click",()=>{src=$("sample").textContent;sample=true;$("name").value="";render();msg("")});
+const prefs=["opt-tok","opt-size"];
+try{const p=JSON.parse(localStorage.getItem("design-capture-opts")||"{}");for(const k of prefs)if(k in p)$(k).checked=p[k]}catch{}
+for(const k of prefs)$(k).addEventListener("change",()=>{try{localStorage.setItem("design-capture-opts",JSON.stringify(Object.fromEntries(prefs.map(x=>[x,$(x).checked]))))}catch{}render()});
+$("name").addEventListener("input",()=>{$("out").textContent=header()+"\n"+body});
+render();
+}
+</script>
+</body>
+</html>
