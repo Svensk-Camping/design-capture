@@ -20,7 +20,7 @@ Open the tool: https://svensk-camping.github.io/design-capture/
   the token names from the export, so it works with every design system.
 
 The outline does not contain default values, icon paths, images, unstyled
-wrappers, or inherited values that do not change. The export has no hover or
+wrappers, hidden layers, or inherited values that do not change. The export has no hover or
 pressed states.
 
 All processing occurs in the browser. The tool does not send or store the

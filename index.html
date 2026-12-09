@@ -118,7 +118,7 @@ pre{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:
 <h2>What the outline keeps</h2>
 <div class="cols">
 <div><h3>Kept</h3><p>The element tree, text, labels, and the layout, spacing, size, type, colour, border, radius and shadow values. Colours are shown as hex.</p></div>
-<div><h3>Left out</h3><p>Default values, icon path data, images, unstyled wrappers, and inherited text and colour values that do not change from the parent.</p></div>
+<div><h3>Left out</h3><p>Default values, icon path data, images, unstyled wrappers, hidden layers (display none, visibility hidden, opacity 0), and inherited text and colour values that do not change from the parent.</p></div>
 <div><h3>Token names</h3><p>The export carries the design system's token values. A value in brackets is a token with exactly that value, so two tokens can share one. Hover and pressed states are not in the export.</p></div>
 </div>
 </div></section>
@@ -218,6 +218,7 @@ function build(text,opt){
       const t=n.localName;
       if(SKIP.has(t))continue;
       const st=parseStyle(n.getAttribute("style"));
+      if(st.display==="none"||st.visibility==="hidden"||st.opacity==="0"||n.hidden){stats.hidden++;continue}
       for(const side of["","-top","-right","-bottom","-left"]){
         const w=st[`border${side}-width`],y=st[`border${side}-style`];
         if(st[`border${side}`]||!w||!y||y==="none"||/^0px/.test(w))continue;
@@ -229,7 +230,7 @@ function build(text,opt){
         let v=st[k];
         if(v==null)continue;
         if(INHERIT.has(k)){if(inh[k]===v)continue;next[k]=v}
-        if(DEF.has(v))continue;
+        if(DEF.has(v)&&!(k==="opacity"&&v!=="1"))continue;
         if(/^border/.test(k)&&k!=="border-radius"&&/^0px|none/.test(v))continue;
         if(!opt.size&&/^(width|height)$/.test(k))continue;
         own[k]=v;
@@ -257,8 +258,9 @@ function build(text,opt){
       walk(n,d+1,next);
     }
   };
+  stats.hidden=0;
   walk(doc.body,0,{});
-  return {text:lines.join("\n"),elements:lines.filter(l=>l.trimStart().startsWith("<")).length,tokens:used.size};
+  return {hidden:stats.hidden,text:lines.join("\n"),elements:lines.filter(l=>l.trimStart().startsWith("<")).length,tokens:used.size};
 }
 const tk=n=>{const t=n/3.6;return t<1000?`about ${Math.round(t)} tokens`:`about ${t<100000?Math.round(t/100)/10:Math.round(t/1000)}k tokens`};
 const kb=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(n<10240?1:0)+" KB":(n/1048576).toFixed(1)+" MB";
@@ -267,7 +269,7 @@ function header(){
   return [`Design outline${name?": "+name:""} (from Claude Design, Copy as HTML)`,
   "One line per element, indented two spaces per level. Values are computed CSS in px; colours are hex.",
   $("opt-tok").checked?"[name] after a value lists design tokens with exactly that value. \"text style\" names the text token that matches the font size, weight and line height.":"",
-  "Inherited text and colour values show only where they change. Default values, icon paths and unstyled wrappers are left out.",""].filter((l,i,a)=>l||i===a.length-1).join("\n");
+  "Inherited text and colour values show only where they change. Default values, icon paths, unstyled wrappers and hidden elements are left out.",""].filter((l,i,a)=>l||i===a.length-1).join("\n");
 }
 function render(){
   let r;
@@ -279,7 +281,7 @@ function render(){
   const bytes=new Blob([src]).size,ob=new Blob([full]).size;
   $("s-in").textContent=`${kb(bytes)} · ${tk(bytes)}`;
   $("s-out").textContent=`${kb(ob)} · ${tk(ob)}`;
-  $("s-el").textContent=r.elements.toLocaleString("en");
+  $("s-el").textContent=r.elements.toLocaleString("en")+(r.hidden?` (+${r.hidden} hidden)`:"");
   $("s-tok").textContent=$("opt-tok").checked?r.tokens:"off";
   $("note").hidden=!sample;
   $("out-title").textContent=sample?"Outline (example)":"Outline";
