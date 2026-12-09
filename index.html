@@ -218,6 +218,11 @@ function build(text,opt){
       const t=n.localName;
       if(SKIP.has(t))continue;
       const st=parseStyle(n.getAttribute("style"));
+      for(const side of["","-top","-right","-bottom","-left"]){
+        const w=st[`border${side}-width`],y=st[`border${side}-style`];
+        if(st[`border${side}`]||!w||!y||y==="none"||/^0px/.test(w))continue;
+        st[`border${side}`]=[w,y,st[`border${side}-color`]].filter(Boolean).join(" ");
+      }
       if(st.font){const f=fontParts(st.font);if(f){st["font-weight"]??=f.w;st["font-size"]??=f.s+"px";if(f.l!=null)st["line-height"]??=f.l+"px"}}
       const next={...inh},own={};
       for(const k of KEEP){
