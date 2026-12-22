@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Copy as layout for Claude Design",
+  "version": "1.1.0",
+  "description": "Adds Layout to Claude Design's Copy as menu: the Design Capture outline instead of the full HTML.",
+  "minimum_chrome_version": "111",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "copy-as-layout@design-capture",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://claude.ai/*",
+        "https://*.claudeusercontent.com/*"
+      ],
+      "js": [
+        "converter.js",
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ]
+}

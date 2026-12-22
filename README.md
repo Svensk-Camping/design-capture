@@ -11,6 +11,22 @@ Open the tool: https://svensk-camping.github.io/design-capture/
 2. Open the tool and press Cmd+V, or drop a saved .html file on it.
 3. Click Copy outline and paste the outline in your chat with Claude.
 
+## Use the browser extension
+
+The extension adds **Layout** to the right-click menu **Copy as** in Claude
+Design, so you do not need the page. Download it, with install steps, from
+https://svensk-camping.github.io/design-capture/#extension
+
+Short menus show **Copy as layout** below **Copy as HTML**. The outline names
+each design-system component and its settings, for example
+`component: BenefitCard icon=tag tone=highlight`. Background, direction,
+alignment and similar styles are left out inside a component, because its
+definition has them. A pasted HTML export has no component names, so the page
+keeps these styles everywhere.
+
+The extension finds the menu by its SVG and HTML rows. If Claude Design changes
+that menu, the Layout row can disappear.
+
 ## What the outline contains
 
 - One line for each element, indented by depth, with its text.
@@ -28,5 +44,9 @@ pasted HTML.
 
 ## Change the tool
 
-The tool is one file, `index.html`, with no build step. GitHub Pages publishes
-the `main` branch.
+The page is one file, `index.html`. GitHub Pages publishes the `main` branch.
+
+The extension is in `extension/`. Its `converter.js` is generated from
+`index.html`. After a change to the converter or the extension, raise `version`
+in `extension/manifest.json` and run `node build.mjs`. This also makes the
+download, `downloads/copy-as-layout.zip`.
